@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tính Lãi Suất Vay Ngân Hàng | Vietinvest Calculator</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand">
+      <span class="brand-mark"><i class="fa-solid fa-chart-line"></i></span>
+      <div class="brand-text">
+        <span class="brand-name">Vietinvest</span>
+        <span class="brand-sub">Công cụ tính lãi vay ngân hàng</span>
+      </div>
+    </div>
+    <nav class="main-nav">
+      <a href="#form-section" class="nav-link active" data-target="form-section">Nhập khoản vay</a>
+      <a href="#result-section" class="nav-link" data-target="result-section">Kết quả</a>
+      <a href="#schedule-section" class="nav-link" data-target="schedule-section">Lịch trả nợ</a>
+      <a href="#compare-section" class="nav-link" data-target="compare-section">So sánh ngân hàng</a>
+    </nav>
+    <div class="header-actions">
+      <button id="themeToggle" class="icon-btn" title="Đổi giao diện sáng/tối">
+        <i class="fa-solid fa-moon"></i>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="app-shell">
+
+  <section id="form-section" class="panel form-panel">
+    <div class="panel-head">
+      <h2><i class="fa-solid fa-file-invoice-dollar"></i> Thông tin khoản vay</h2>
+      <p class="panel-desc">Nhập đầy đủ thông tin để tính toán chính xác lịch trả nợ của bạn.</p>
+    </div>
+
+    <form id="loanForm" novalidate>
+      <div class="form-grid">
+
+        <div class="field">
+          <label for="loanAmount">Số tiền vay</label>
+          <div class="input-with-suffix">
+            <input type="text" id="loanAmount" inputmode="numeric" placeholder="Ví dụ: 500.000.000" autocomplete="off">
+            <select id="currency" class="suffix-select">
+              <option value="VND" selected>VNĐ</option>
+              <option value="USD">USD</option>
+              <option value="EUR">EUR</option>
+            </select>
+          </div>
+          <span class="field-error" id="err-loanAmount"></span>
+        </div>
+
+        <div class="field">
+          <label for="interestRate">Lãi suất</label>
+          <div class="input-with-suffix">
+            <input type="text" id="interestRate" inputmode="decimal" placeholder="Ví dụ: 8.5" autocomplete="off">
+            <select id="rateUnit" class="suffix-select">
+              <option value="year" selected>%/năm</option>
+              <option value="month">%/tháng</option>
+            </select>
+          </div>
+          <span class="field-hint">Có thể chọn nhập theo %/năm hoặc %/tháng, hệ thống tự quy đổi.</span>
+          <span class="field-error" id="err-interestRate"></span>
+        </div>
+
+        <div class="field">
+          <label for="loanTerm">Thời hạn vay</label>
+          <div class="input-with-suffix">
+            <input type="number" id="loanTerm" min="1" placeholder="Ví dụ: 240" autocomplete="off">
+            <select id="termUnit" class="suffix-select">
+              <option value="month" selected>Tháng</option>
+              <option value="year">Năm</option>
+            </select>
+          </div>
+          <div class="chip-row" id="termChips">
+            <button type="button" class="chip" data-term="12">12T</button>
+            <button type="button" class="chip" data-term="24">24T</button>
+            <button type="button" class="chip" data-term="36">36T</button>
+            <button type="button" class="chip" data-term="60">60T</button>
+            <button type="button" class="chip" data-term="120">120T</button>
+            <button type="button" class="chip" data-term="180">180T</button>
+            <button type="button" class="chip" data-term="240">240T</button>
+            <button type="button" class="chip" data-term="360">360T</button>
+          </div>
+          <span class="field-error" id="err-loanTerm"></span>
+        </div>
+
+        <div class="field">
+          <label for="disbursementDate">Ngày giải ngân</label>
+          <input type="date" id="disbursementDate">
+          <span class="field-error" id="err-disbursementDate"></span>
+        </div>
+
+        <div class="field">
+          <label for="paymentDay">Ngày thanh toán hàng tháng</label>
+          <select id="paymentDay">
+            <option value="5">Ngày 5</option>
+            <option value="10" selected>Ngày 10</option>
+            <option value="15">Ngày 15</option>
+            <option value="last">Ngày cuối tháng</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Loại lãi suất</label>
+          <div class="segmented" id="rateTypeSeg">
+            <button type="button" class="seg-btn active" data-rate-type="fixed">Cố định</button>
+            <button type="button" class="seg-btn" data-rate-type="floating">Thả nổi</button>
+          </div>
+        </div>
+
+        <div class="field floating-only hidden" id="marginField">
+          <label for="margin">Biên độ (%)</label>
+          <input type="text" id="margin" inputmode="decimal" placeholder="Ví dụ: 3.5">
+        </div>
+
+        <div class="field floating-only hidden" id="adjustPeriodField">
+          <label for="adjustPeriod">Chu kỳ điều chỉnh (tháng)</label>
+          <input type="number" id="adjustPeriod" min="1" placeholder="Ví dụ: 12">
+        </div>
+
+      </div>
+
+      <div class="method-block">
+        <label class="block-label">Phương thức tính lãi</label>
+        <div class="method-grid" id="methodGrid">
+          <label class="method-card">
+            <input type="radio" name="method" value="declining" checked>
+            <span class="method-num">①</span>
+            <span class="method-title">Dư nợ giảm dần</span>
+            <span class="method-desc">Gốc trả đều, lãi giảm dần theo dư nợ còn lại.</span>
+          </label>
+          <label class="method-card">
+            <input type="radio" name="method" value="annuity">
+            <span class="method-num">②</span>
+            <span class="method-title">Trả góp đều (Annuity)</span>
+            <span class="method-desc">Tổng số tiền trả mỗi kỳ bằng nhau.</span>
+          </label>
+          <label class="method-card">
+            <input type="radio" name="method" value="interest-first">
+            <span class="method-num">③</span>
+            <span class="method-title">Trả lãi hàng tháng, gốc cuối kỳ</span>
+            <span class="method-desc">Chỉ trả lãi mỗi kỳ, gốc tất toán vào kỳ cuối.</span>
+          </label>
+          <label class="method-card">
+            <input type="radio" name="method" value="interest-only">
+            <span class="method-num">④</span>
+            <span class="method-title">Chỉ tính tiền lãi</span>
+            <span class="method-desc">Ước tính riêng phần lãi phát sinh trên dư nợ gốc.</span>
+          </label>
+        </div>
+      </div>
+
+      <details class="advanced-block">
+        <summary><i class="fa-solid fa-sliders"></i> Chi phí & phụ phí (tùy chọn)</summary>
+        <div class="form-grid advanced-grid">
+          <div class="field">
+            <label for="feeInsurance">Phí bảo hiểm khoản vay</label>
+            <input type="text" id="feeInsurance" inputmode="numeric" placeholder="0">
+          </div>
+          <div class="field">
+            <label for="feePrepay">Phí trả nợ trước hạn (%)</label>
+            <input type="text" id="feePrepay" inputmode="decimal" placeholder="0">
+          </div>
+          <div class="field">
+            <label for="feeApplication">Phí hồ sơ</label>
+            <input type="text" id="feeApplication" inputmode="numeric" placeholder="0">
+          </div>
+          <div class="field">
+            <label for="feeManagement">Phí quản lý khoản vay</label>
+            <input type="text" id="feeManagement" inputmode="numeric" placeholder="0">
+          </div>
+          <div class="field">
+            <label for="feeNotary">Phí công chứng</label>
+            <input type="text" id="feeNotary" inputmode="numeric" placeholder="0">
+          </div>
+          <div class="field">
+            <label for="feeCollection">Phí thu hộ hàng tháng</label>
+            <input type="text" id="feeCollection" inputmode="numeric" placeholder="0">
+            <span class="field-hint">Phí thu đều mỗi kỳ, cộng vào tổng phải trả hàng tháng.</span>
+          </div>
+        </div>
+      </details>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" id="btnCalculate">
+          <i class="fa-solid fa-calculator"></i> Tính toán
+        </button>
+        <button type="button" class="btn btn-ghost" id="btnReset">
+          <i class="fa-solid fa-rotate-left"></i> Làm mới
+        </button>
+        <button type="button" class="btn btn-ghost" id="btnSave">
+          <i class="fa-solid fa-floppy-disk"></i> Lưu kết quả
+        </button>
+        <button type="button" class="btn btn-ghost" id="btnLoad">
+          <i class="fa-solid fa-clock-rotate-left"></i> Tải dữ liệu đã lưu
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section id="result-section" class="panel result-panel hidden">
+    <div class="panel-head">
+      <h2><i class="fa-solid fa-square-poll-vertical"></i> Kết quả tính toán</h2>
+      <div class="export-actions">
+        <button class="btn btn-sm" id="btnExportPdf"><i class="fa-solid fa-file-pdf"></i> Xuất PDF</button>
+        <button class="btn btn-sm" id="btnExportExcel"><i class="fa-solid fa-file-excel"></i> Xuất Excel</button>
+        <button class="btn btn-sm" id="btnPrint"><i class="fa-solid fa-print"></i> In bảng</button>
+      </div>
+    </div>
+
+    <div id="printArea">
+      <div class="result-top">
+        <div class="ring-card">
+          <svg viewBox="0 0 160 160" class="ratio-ring">
+            <circle cx="80" cy="80" r="68" class="ring-track"></circle>
+            <circle cx="80" cy="80" r="68" class="ring-principal" id="ringPrincipal"></circle>
+            <circle cx="80" cy="80" r="68" class="ring-interest" id="ringInterest"></circle>
+          </svg>
+          <div class="ring-center">
+            <span class="ring-label">Gốc / Lãi</span>
+            <span class="ring-value" id="ringValue">–</span>
+          </div>
+          <div class="ring-legend">
+            <span><i class="dot dot-principal"></i>Gốc</span>
+            <span><i class="dot dot-interest"></i>Lãi</span>
+          </div>
+        </div>
+
+        <div class="summary-grid" id="summaryGrid"></div>
+      </div>
+
+      <div class="chart-tabs">
+        <div class="chart-tab-buttons">
+          <button class="chart-tab-btn active" data-chart="bar">Cột</button>
+          <button class="chart-tab-btn" data-chart="line">Đường</button>
+          <button class="chart-tab-btn" data-chart="pie">Tròn</button>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="loanChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="schedule-section" class="panel schedule-panel hidden">
+    <div class="panel-head">
+      <h2><i class="fa-solid fa-table-list"></i> Bảng lịch trả nợ</h2>
+      <div class="schedule-tools">
+        <div class="search-box">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" id="scheduleSearch" placeholder="Tìm theo kỳ, ngày...">
+        </div>
+        <button class="btn btn-sm" id="btnExportCsv"><i class="fa-solid fa-file-csv"></i> Xuất CSV</button>
+      </div>
+    </div>
+    <div class="table-scroll">
+      <table id="scheduleTable">
+        <thead>
+          <tr>
+            <th data-sort="stt">STT <i class="fa-solid fa-sort"></i></th>
+            <th data-sort="date">Ngày thanh toán <i class="fa-solid fa-sort"></i></th>
+            <th data-sort="openBalance">Dư nợ đầu kỳ <i class="fa-solid fa-sort"></i></th>
+            <th data-sort="principal">Gốc <i class="fa-solid fa-sort"></i></th>
+            <th data-sort="interest">Lãi <i class="fa-solid fa-sort"></i></th>
+            <th data-sort="collectionFee">Phí thu hộ <i class="fa-solid fa-sort"></i></th>
+            <th data-sort="total">Tổng phải trả <i class="fa-solid fa-sort"></i></th>
+            <th data-sort="closeBalance">Dư nợ cuối kỳ <i class="fa-solid fa-sort"></i></th>
+          </tr>
+        </thead>
+        <tbody id="scheduleBody"></tbody>
+      </table>
+    </div>
+    <div class="pagination" id="pagination"></div>
+  </section>
+
+  <section id="compare-section" class="panel compare-panel">
+    <div class="panel-head">
+      <h2><i class="fa-solid fa-scale-balanced"></i> So sánh khoản vay giữa các ngân hàng</h2>
+      <p class="panel-desc">Nhập lãi suất của tối đa 4 ngân hàng để so sánh chi phí, dựa trên số tiền vay và thời hạn ở trên.</p>
+    </div>
+    <div class="compare-grid" id="compareGrid">
+      <div class="compare-card" data-bank="A">
+        <h4><i class="fa-solid fa-building-columns"></i> Ngân hàng A</h4>
+        <input type="text" class="bank-name" placeholder="Tên ngân hàng A" value="Ngân hàng A">
+        <label>Lãi suất %/năm</label>
+        <input type="text" class="bank-rate" inputmode="decimal" placeholder="Ví dụ: 8.0">
+      </div>
+      <div class="compare-card" data-bank="B">
+        <h4><i class="fa-solid fa-building-columns"></i> Ngân hàng B</h4>
+        <input type="text" class="bank-name" placeholder="Tên ngân hàng B" value="Ngân hàng B">
+        <label>Lãi suất %/năm</label>
+        <input type="text" class="bank-rate" inputmode="decimal" placeholder="Ví dụ: 8.5">
+      </div>
+      <div class="compare-card" data-bank="C">
+        <h4><i class="fa-solid fa-building-columns"></i> Ngân hàng C</h4>
+        <input type="text" class="bank-name" placeholder="Tên ngân hàng C" value="Ngân hàng C">
+        <label>Lãi suất %/năm</label>
+        <input type="text" class="bank-rate" inputmode="decimal" placeholder="Ví dụ: 9.0">
+      </div>
+      <div class="compare-card" data-bank="D">
+        <h4><i class="fa-solid fa-building-columns"></i> Ngân hàng D</h4>
+        <input type="text" class="bank-name" placeholder="Tên ngân hàng D" value="Ngân hàng D">
+        <label>Lãi suất %/năm</label>
+        <input type="text" class="bank-rate" inputmode="decimal" placeholder="Ví dụ: 9.5">
+      </div>
+    </div>
+    <button class="btn btn-primary" id="btnCompare"><i class="fa-solid fa-scale-balanced"></i> So sánh ngay</button>
+
+    <div class="compare-result hidden" id="compareResult">
+      <div class="table-scroll">
+        <table id="compareTable">
+          <thead>
+            <tr>
+              <th>Ngân hàng</th>
+              <th>Lãi suất</th>
+              <th>Trả hàng tháng (ước tính)</th>
+              <th>Tổng lãi</th>
+              <th>Tổng phải trả</th>
+            </tr>
+          </thead>
+          <tbody id="compareBody"></tbody>
+        </table>
+      </div>
+      <div class="best-bank-banner" id="bestBankBanner"></div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <p>@created by Võ Thanh Đậm &mdash; Công cụ tham khảo, không thay thế tư vấn tài chính chính thức từ ngân hàng.</p>
+</footer>
+
+<div id="toastContainer" class="toast-container"></div>
+
+<div class="modal-overlay hidden" id="confirmModal">
+  <div class="modal-box">
+    <h3 id="modalTitle">Xác nhận</h3>
+    <p id="modalMessage">Bạn có chắc chắn muốn thực hiện thao tác này?</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="modalCancel">Hủy</button>
+      <button class="btn btn-primary" id="modalConfirm">Đồng ý</button>
+    </div>
+  </div>
+</div>
+
+<div class="progress-bar hidden" id="progressBar"><div class="progress-fill" id="progressFill"></div></div>
+
+<script src="script.js"></script>
+</body>
+</html>
